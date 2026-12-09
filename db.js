@@ -38,7 +38,9 @@ export function createDb(file) {
 // where the filesystem is read-only and every invocation may run on a fresh instance).
 // load() pulls the latest data before each API request; flushNow() writes it back if changed.
 export async function createBlobDb(storeName = 'where-am-i') {
-  const { getStore } = await import('@netlify/blobs');
+  const blobs = await import('@netlify/blobs');
+  // Strong consistency: a sign-up must be visible to the very next login request.
+  const getStore = (name) => blobs.getStore({ name, consistency: 'strong' });
   const KEY = 'db';
   let dirty = false;
   const db = {
