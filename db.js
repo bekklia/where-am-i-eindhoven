@@ -51,6 +51,16 @@ export async function createBlobDb(storeName = 'where-am-i') {
       dirty = false;
     },
     save() { dirty = true; },
+    // Login-token signing secret, generated once and kept in Blobs, so a JWT_SECRET
+    // env var isn't required on Netlify (functions restart often).
+    async getSecret() {
+      const store = getStore(storeName);
+      const existing = await store.get('jwt-secret');
+      if (existing) return existing;
+      const { randomBytes } = await import('node:crypto');
+      await store.set('jwt-secret', randomBytes(32).toString('hex'), { onlyIfNew: true });
+      return store.get('jwt-secret'); // re-read in case another instance won the race
+    },
     async flushNow() {
       if (!dirty) return;
       dirty = false;

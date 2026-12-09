@@ -30,10 +30,11 @@ const MAPILLARY_TOKEN = process.env.MAPILLARY_TOKEN || '';
 const TILE_URL = process.env.TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTRIBUTION = process.env.TILE_ATTRIBUTION
   || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-const JWT_SECRET = process.env.JWT_SECRET || (() => {
+// On Netlify without JWT_SECRET, the secret is loaded from Netlify Blobs on the first API request.
+let JWT_SECRET = process.env.JWT_SECRET || (process.env.DB_BACKEND === 'blobs' ? null : (() => {
   console.warn('⚠  JWT_SECRET not set — using a random secret; logins reset on restart.');
   return crypto.randomBytes(32).toString('hex');
-})();
+})());
 
 // On Netlify (DB_BACKEND=blobs, set by netlify/functions/api.mjs) data lives in Netlify Blobs;
 // locally it's the JSON file in data/.
@@ -43,7 +44,11 @@ export const db = process.env.DB_BACKEND === 'blobs'
 export const app = express();
 app.use(express.json({ limit: '50kb' }));
 app.use('/api', async (req, res, next) => {
-  try { await db.load(); next(); } catch (err) { next(err); }
+  try {
+    if (!JWT_SECRET) JWT_SECRET = await db.getSecret();
+    await db.load();
+    next();
+  } catch (err) { next(err); }
 });
 
 // --- helpers ---

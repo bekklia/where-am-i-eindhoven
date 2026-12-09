@@ -109,7 +109,7 @@ The repo includes a `netlify.toml`. On Netlify:
 - Every `/api/*` request runs the same Express app from `server.js` inside one Netlify Function (`netlify/functions/api.mjs`).
 - Accounts and games are stored in **Netlify Blobs** (store `where-am-i`) instead of `data/db.json`, because a function's filesystem doesn't persist.
 
-Set `MAPILLARY_TOKEN` and `JWT_SECRET` as environment variables in the Netlify site settings. `JWT_SECRET` is required there: functions restart often, and without a fixed secret players would keep getting logged out.
+Set `MAPILLARY_TOKEN` as an environment variable in the Netlify site settings. `JWT_SECRET` is optional there: if it isn't set, the app generates one on the first request and keeps it in Blobs, so logins survive function restarts.
 
 ## Production notes
 
