@@ -9,11 +9,7 @@
 [functions]
   node_bundler = "esbuild"
 
-# API → the Express app running as a function
-[[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/api/:splat"
-  status = 200
+# /api/* is routed to netlify/functions/api.mjs by that function's `config.path`.
 
 # Single-page app fallback (only used when no static file matches)
 [[redirects]]
