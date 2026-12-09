@@ -10,10 +10,10 @@ import {
   haversineKm, scoreForDistance, getMode, MODES, ROUNDS_PER_GAME,
 } from './public/js/shared.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 // --- minimal .env loader (no dependency) ---
-const envFile = path.join(__dirname, '.env');
+const envFile = path.join(ROOT_DIR, '.env');
 if (fs.existsSync(envFile)) {
   for (const line of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/i);
@@ -40,7 +40,7 @@ let JWT_SECRET = process.env.JWT_SECRET || (process.env.DB_BACKEND === 'blobs' ?
 // locally it's the JSON file in data/.
 export const db = process.env.DB_BACKEND === 'blobs'
   ? await createBlobDb()
-  : createDb(process.env.DB_FILE || path.join(__dirname, 'data', 'db.json'));
+  : createDb(process.env.DB_FILE || path.join(ROOT_DIR, 'data', 'db.json'));
 export const app = express();
 app.use(express.json({ limit: '50kb' }));
 app.use('/api', async (req, res, next) => {
@@ -222,10 +222,10 @@ app.get('/api/leaderboard', (req, res) => {
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
 // --- static frontend (+ self-hosted map libraries, so no CDN is needed) ---
-app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist'), { maxAge: '7d' }));
-app.use('/vendor/mapillary', express.static(path.join(__dirname, 'node_modules', 'mapillary-js', 'dist'), { maxAge: '7d' }));
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
-app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.use('/vendor/leaflet', express.static(path.join(ROOT_DIR, 'node_modules', 'leaflet', 'dist'), { maxAge: '7d' }));
+app.use('/vendor/mapillary', express.static(path.join(ROOT_DIR, 'node_modules', 'mapillary-js', 'dist'), { maxAge: '7d' }));
+app.use(express.static(path.join(ROOT_DIR, 'public'), { extensions: ['html'] }));
+app.get('*', (req, res) => res.sendFile(path.join(ROOT_DIR, 'public', 'index.html')));
 
 // Only listen when run directly (`npm start`); on Netlify the app is wrapped by a function instead.
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
