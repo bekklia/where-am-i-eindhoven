@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Where the Fu** Am I? Eindhoven</title>
+  <meta name="description" content="Dropped on a random street in Eindhoven. Look around, read the clues, drop a pin. How well do you really know your city?" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📍</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="/vendor/mapillary/mapillary.css" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <a class="brand" href="/" data-action="home">
+      <span class="brand__pin" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>
+      </span>
+      <span class="brand__name">Where the Fu<b>**</b> Am I?</span>
+    </a>
+    <nav class="auth-nav" id="auth-nav"></nav>
+  </header>
+
+  <main>
+    <!-- ============ HOME ============ -->
+    <section class="view view--home" data-view="home">
+      <div class="hero">
+        <div class="hero__globe" aria-hidden="true"></div>
+        <p class="eyebrow">Eindhoven edition</p>
+        <h1 class="hero__title">Where the Fu<span class="stars">**</span><br/>Am I?</h1>
+        <p class="hero__lede">
+          You're dropped onto a random street somewhere in Eindhoven. No GPS, no Google Maps.
+          Look around, read the clues — street signs, shops, landmarks, that one weird roundabout —
+          then drop a pin on the city map. The closer you are, the more points you score.
+        </p>
+        <div class="hero__cta">
+          <button class="btn btn--primary btn--xl" id="play-btn">
+            <span>Play now</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <span class="hero__meta">5 rounds · up to <b>25,000</b> points · 100% Eindhoven</span>
+        </div>
+        <div class="notice" id="key-notice" hidden>
+          <b>Street imagery isn't configured yet.</b> Add a free Mapillary client token as <code>MAPILLARY_TOKEN</code> in your <code>.env</code> file and restart the server. The README explains how to get one in two minutes.
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section__head">
+          <h2>Choose your part of town</h2>
+        </div>
+        <div class="modes" id="modes"></div>
+        <div class="settings">
+          <label class="toggle">
+            <input type="checkbox" id="opt-nomove" />
+            <span class="toggle__track"><span class="toggle__thumb"></span></span>
+            <span><b>No moving</b> <small>Look around, but stay put</small></span>
+          </label>
+          <label class="select">
+            <span><b>Round timer</b></span>
+            <select id="opt-timer">
+              <option value="0">No limit</option>
+              <option value="120">2 minutes</option>
+              <option value="60">60 seconds</option>
+              <option value="30">30 seconds</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="section grid-2">
+        <div class="card">
+          <div class="card__head">
+            <h3>Your stats</h3>
+            <span class="pill" id="stats-scope">Guest</span>
+          </div>
+          <div class="stats" id="stats"></div>
+          <p class="muted small" id="stats-hint"></p>
+        </div>
+        <div class="card">
+          <div class="card__head">
+            <h3>Leaderboard</h3>
+            <button class="link" id="lb-more">View all</button>
+          </div>
+          <div class="tabs" id="lb-tabs"></div>
+          <ol class="leaderboard" id="leaderboard"></ol>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section__head"><h2>How it works</h2></div>
+        <div class="steps">
+          <div class="step"><span class="step__n">1</span><h4>Look around</h4><p>Drag to look around, use the arrows to move along the road. Hunt for clues.</p></div>
+          <div class="step"><span class="step__n">2</span><h4>Drop a pin</h4><p>Hover the city map in the corner, zoom in and click where you think you are.</p></div>
+          <div class="step"><span class="step__n">3</span><h4>Score big</h4><p>Up to 5,000 points per round. Within 50 m is nearly perfect; 3 km away scores almost nothing.</p></div>
+        </div>
+      </div>
+
+      <div class="section" id="history-section" hidden>
+        <div class="section__head"><h2>Recent games</h2></div>
+        <div class="history" id="history"></div>
+      </div>
+
+      <footer class="footer">Street-level imagery © <a href="https://www.mapillary.com" target="_blank" rel="noopener">Mapillary</a> contributors (CC BY-SA 4.0) · Map data © OpenStreetMap contributors · Built for fun, not affiliated with GeoGuessr.</footer>
+    </section>
+
+    <!-- ============ GAME ============ -->
+    <section class="view view--game" data-view="game" hidden>
+      <div id="pano" class="pano"></div>
+      <div class="imagery-credit">Imagery © Mapillary contributors · CC BY-SA</div>
+
+      <div class="hud">
+        <div class="hud__group">
+          <div class="hud__item"><span>Mode</span><b id="hud-mode">—</b></div>
+          <div class="hud__item"><span>Round</span><b id="hud-round">1 / 5</b></div>
+          <div class="hud__item"><span>Score</span><b id="hud-score">0</b></div>
+          <div class="hud__item hud__item--timer" id="hud-timer-wrap" hidden><span>Time</span><b id="hud-timer">0:00</b></div>
+        </div>
+        <button class="hud__quit" id="quit-btn" title="Quit game">Quit</button>
+      </div>
+
+      <button class="fab" id="return-btn" title="Return to start (R)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>
+      </button>
+
+      <div class="guess-panel" id="guess-panel">
+        <div class="guess-panel__bar">
+          <button class="icon-btn" id="guess-pin" title="Keep map open">📌</button>
+          <button class="icon-btn" id="guess-size" title="Bigger map">⤢</button>
+        </div>
+        <div id="guess-map" class="guess-map"></div>
+        <button class="btn btn--primary btn--block" id="guess-btn" disabled>Place your pin on the map</button>
+      </div>
+      <button class="btn btn--primary mobile-map-toggle" id="mobile-map-toggle">🗺️ Map</button>
+
+      <div class="loading" id="loading">
+        <div class="loading__spinner"><div></div></div>
+        <p id="loading-text">Dropping you somewhere in Eindhoven…</p>
+      </div>
+
+      <div class="round-result" id="round-result" hidden>
+        <div id="result-map" class="result-map"></div>
+        <div class="result-panel">
+          <p class="result-panel__verdict" id="rr-verdict">Nice!</p>
+          <div class="result-panel__score"><span id="rr-score">0</span><small> points</small></div>
+          <div class="bar"><div class="bar__fill" id="rr-bar"></div></div>
+          <p class="result-panel__dist" id="rr-dist"></p>
+          <p class="muted small" id="rr-credit"></p>
+          <button class="btn btn--primary btn--lg" id="next-btn">Next round</button>
+          <p class="muted small">Press <kbd>Space</kbd> to continue</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RESULTS ============ -->
+    <section class="view view--results" data-view="results" hidden>
+      <div class="results">
+        <div class="results__head">
+          <p class="eyebrow" id="res-eyebrow">Game complete</p>
+          <h1 class="results__total"><span id="res-total">0</span><small> / 25,000</small></h1>
+          <p class="results__tagline" id="res-tagline"></p>
+        </div>
+        <div class="results__body">
+          <div id="final-map" class="final-map"></div>
+          <div class="results__side">
+            <div class="stats stats--compact">
+              <div class="stat"><span>Total distance</span><b id="res-dist">—</b></div>
+              <div class="stat"><span>Avg. per guess</span><b id="res-avg">—</b></div>
+            </div>
+            <ol class="round-list" id="res-rounds"></ol>
+            <div class="results__actions">
+              <button class="btn btn--primary btn--lg" id="again-btn">Play again</button>
+              <button class="btn btn--ghost btn--lg" id="share-btn">Share result</button>
+              <button class="btn btn--ghost btn--lg" id="home-btn">Home</button>
+            </div>
+            <p class="muted small" id="res-save-note"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ AUTH MODAL ============ -->
+  <div class="modal" id="auth-modal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__box" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <button class="modal__close" data-close aria-label="Close">×</button>
+      <div class="tabs tabs--full">
+        <button class="tab" data-auth-tab="login">Log in</button>
+        <button class="tab" data-auth-tab="register">Sign up</button>
+      </div>
+      <h2 id="auth-title">Welcome back</h2>
+      <form id="auth-form" novalidate>
+        <label class="field"><span>Username</span><input name="username" autocomplete="username" required minlength="3" maxlength="20" /></label>
+        <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required minlength="6" /></label>
+        <p class="form-error" id="auth-error" hidden></p>
+        <button class="btn btn--primary btn--block btn--lg" type="submit" id="auth-submit">Log in</button>
+      </form>
+      <p class="muted small center" id="auth-foot"></p>
+    </div>
+  </div>
+
+  <!-- ============ LEADERBOARD MODAL ============ -->
+  <div class="modal" id="lb-modal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__box modal__box--wide" role="dialog" aria-modal="true">
+      <button class="modal__close" data-close aria-label="Close">×</button>
+      <h2>Leaderboard</h2>
+      <div class="tabs" id="lb-modal-tabs"></div>
+      <table class="table">
+        <thead><tr><th>#</th><th>Player</th><th>Best</th><th>Avg</th><th>Games</th></tr></thead>
+        <tbody id="lb-modal-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
